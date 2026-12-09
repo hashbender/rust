@@ -47,7 +47,7 @@ jobs:
   # If you want to modify CI jobs, take a look at src/ci/github-actions/jobs.yml.
   calculate_matrix:
     name: Calculate job matrix
-    runs-on: ubuntu-26.04-arm
+    runs-on: tenki-standard-medium-4c-8g
     outputs:
       jobs: ${{ steps.jobs.outputs.jobs }}
       run_type: ${{ steps.jobs.outputs.run_type }}
@@ -71,7 +71,7 @@ jobs:
   job:
     name: ${{ matrix.full_name }}
     needs: [ calculate_matrix ]
-    runs-on: "${{ matrix.os }}"
+    runs-on: "${{ (startsWith(matrix.os, 'ubuntu') && !endsWith(matrix.os, 'arm')) && 'tenki-standard-large-plus-16c-32g' || matrix.os }}"
     timeout-minutes: 360
     # The bors environment contains secrets required for elevated workflows (try and auto builds),
     # which need to access e.g. S3 and upload artifacts. We want to provide access to that
@@ -98,7 +98,7 @@ jobs:
       # If the user starts multiple jobs in a try build, let them all finish.
       # Try builds are sometimes used to test several jobs at once, and it is useful to know which
       # of them would succeed or not.
-      fail-fast: ${{ needs.calculate_matrix.outputs.run_type != 'try' }}
+      fail-fast: false
       matrix:
         # Check the `calculate_matrix` job to see how is the matrix defined.
         include: ${{ fromJSON(needs.calculate_matrix.outputs.jobs) }}
@@ -325,7 +325,7 @@ jobs:
   # This job is used to publish toolstate for successful auto builds.
   outcome:
     name: publish toolstate
-    runs-on: ubuntu-26.04
+    runs-on: tenki-standard-medium-4c-8g
     needs: [ calculate_matrix, job ]
     if: ${{ needs.calculate_matrix.outputs.run_type == 'auto' }}
     environment: ${{ (github.repository == 'rust-lang/rust' && 'bors') || '' }}
